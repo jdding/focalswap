@@ -1,14 +1,12 @@
-\vspace{5pt}
+\par\medskip
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l c c c@{}}
 \toprule
-\multicolumn{4}{l}{(b) Supplementary readouts: pointwise 95\% user-cluster intervals} \\
-Checkpoint & Latest-slot $\widehat h_{\mathrm{swap}}$ & All-source $\widehat h_{\mathrm{swap}}$ & All-source C1 ($10^{-3}$ RR) \\
+\multicolumn{4}{l}{(b) Replacement preference and supplementary contribution (pointwise 95\% intervals)} \\
+Checkpoint & Latest episode $\widehat h_{\mathrm{swap}}$ & Full history $\widehat h_{\mathrm{swap}}$ & Profile-prioritized (C1), full history \\
 \midrule
-SESRec (L2) & $0.4966\;[0.4868,0.5065]$ & -- & -- \\
-UniSAR S1 & $0.4977\;[0.4960,0.4994]$ & $0.4899\;[0.4870,0.4928]$ & $-1.600\;[-2.516,-0.691]$ \\
-UniSAR S2 & $0.4982\;[0.4965,0.4999]$ & $0.4959\;[0.4929,0.4989]$ & $-0.068\;[-0.959,+0.830]$ \\
-UniSAR S3 & $0.4993\;[0.4975,0.5013]$ & $0.4957\;[0.4928,0.4986]$ & $-0.132\;[-0.986,+0.722]$ \\
+SESRec (L2) & $0.4966\;[0.4868,0.5065]$ & n/a & n/a \\
+UniSAR seed 1 & $0.4977\;[0.4960,0.4994]$ & $0.4899\;[0.4870,0.4928]$ & \textbf{\boldmath $-1.600\;[-2.516,-0.691]$} \\
+UniSAR seed 2 & $0.4982\;[0.4965,0.4999]$ & $0.4959\;[0.4929,0.4989]$ & $-0.068\;[-0.959,+0.830]$ \\
+UniSAR seed 3 & $0.4993\;[0.4975,0.5013]$ & $0.4957\;[0.4928,0.4986]$ & $-0.132\;[-0.986,+0.722]$ \\
 \bottomrule
 \end{tabular*}
-\par\smallskip
-Preferences use C2 for UniSAR and L2 for SESRec.

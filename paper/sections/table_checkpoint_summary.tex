@@ -1,25 +1,28 @@
 \begin{table*}[t]
 \centering
-\caption{Checkpoint readouts: (a) signed contribution under the original
-donor assignment; (b) supplementary preferences and C1 contribution;
-(c) point-estimate ranges across five alternative C2 assignments.
-RR contrasts use $10^{-3}$ units; brackets in (a)--(b) give user-cluster
-bootstrap intervals.}
+\caption{Recommendation checkpoint results. Panel (a) uses the original assignment.
+Panel (b) reports tie-adjusted preference (C2 for UniSAR, L2 for SESRec)
+and the profile-prioritized contribution. Panel (c) varies the matched
+assignment. RR contributions and gaps are in $10^{-3}$ units. Brackets
+give user-cluster intervals. Bold contribution intervals exclude zero.
+SESRec takes one search session and uses a category-only match. Its
+matched contribution is reported in the text, and its preference appears
+once in (b).}
 \label{tab:checkpoint-summary}
 \small
 \setlength{\tabcolsep}{2.4pt}
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l c c c c c@{}}
 \toprule
-\multicolumn{6}{l}{(a) Neutral-mask C0 and category/profile-matched observed-search C2} \\
-& \multicolumn{2}{c}{Latest-slot} & \multicolumn{3}{c}{All-source on 66{,}139 C2-eligible rows} \\
+\multicolumn{6}{l}{(a) Signed contribution under masking and matched replacement} \\
+& \multicolumn{2}{c}{Latest episode} & \multicolumn{3}{c}{Full history on 66{,}139 shared instances} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-6}
-Checkpoint & C0, 95\% CI & C2, 97.5\% CI & C0, 95\% CI & C2, 97.5\% CI & C0--C2, 97.5\% CI \\
+Checkpoint & Mask (C0), 95\% & Matched (C2), 97.5\% & Mask, 95\% & Matched, 97.5\% & Mask $-$ matched, 97.5\% \\
 \midrule
-SESRec & $+0.138\;[-0.743,+0.936]$ & -- & -- & -- & -- \\
-UniSAR S1 & $-0.213\;[-0.495,+0.072]$ & $-0.408\;[-0.822,+0.009]$ & $+5.427\;[+4.183,+6.689]$ & $-1.177\;[-2.074,-0.302]$ & $+6.604\;[+5.238,+7.951]$ \\
-UniSAR S2 & $+0.089\;[-0.191,+0.376]$ & $-0.163\;[-0.567,+0.253]$ & $+2.016\;[+0.856,+3.138]$ & $-0.755\;[-1.647,+0.131]$ & $+2.770\;[+1.582,+3.962]$ \\
-UniSAR S3 & $-0.160\;[-0.426,+0.102]$ & $+0.043\;[-0.361,+0.462]$ & $+3.197\;[+2.040,+4.331]$ & $-0.354\;[-1.171,+0.469]$ & $+3.551\;[+2.272,+4.819]$ \\
+SESRec & $+0.138\;[-0.743,+0.936]$ & n/a & n/a & n/a & n/a \\
+UniSAR seed 1 & $-0.213\;[-0.495,+0.072]$ & $-0.408\;[-0.822,+0.009]$ & \textbf{\boldmath $+5.427\;[+4.183,+6.689]$} & \textbf{\boldmath $-1.177\;[-2.074,-0.302]$} & \textbf{\boldmath $+6.604\;[+5.238,+7.951]$} \\
+UniSAR seed 2 & $+0.089\;[-0.191,+0.376]$ & $-0.163\;[-0.567,+0.253]$ & \textbf{\boldmath $+2.016\;[+0.856,+3.138]$} & $-0.755\;[-1.647,+0.131]$ & \textbf{\boldmath $+2.770\;[+1.582,+3.962]$} \\
+UniSAR seed 3 & $-0.160\;[-0.426,+0.102]$ & $+0.043\;[-0.361,+0.462]$ & \textbf{\boldmath $+3.197\;[+2.040,+4.331]$} & $-0.354\;[-1.171,+0.469]$ & \textbf{\boldmath $+3.551\;[+2.272,+4.819]$} \\
 \bottomrule
 \end{tabular*}
 \input{sections/table_checkpoint_supplement}

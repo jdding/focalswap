@@ -56,13 +56,14 @@ def summarize(path: Path) -> list[dict]:
 def table_lines(summary: list[dict], mark: bool = False) -> tuple[list[str], list[str]]:
     def wrap(value):
         return r'\rev{' + value + '}' if mark else value
-    heading = '(c) Five alternative C2 assignments: all-source point-estimate ranges'
+    heading = '(c) Full history across five alternative matched assignments'
     header = [r'\toprule', r'\multicolumn{4}{l}{' + wrap(heading) + r'} \\',
-              ' & '.join(wrap(x) for x in ['Checkpoint', 'C2 range', 'C0--C2 range', r'Paired 97.5\% CIs above zero']) + r' \\', r'\midrule']
+              ' & '.join(wrap(x) for x in ['Checkpoint', 'Matched range', 'Mask $-$ matched range', r'Paired 97.5\% CIs above zero']) + r' \\', r'\midrule']
     body = []
     for r in summary:
-        values = [r['checkpoint'], f"${r['c2_min']:+.3f}\\ \\text{{to}}\\ {r['c2_max']:+.3f}$",
-                  f"${r['paired_min']:+.3f}\\ \\text{{to}}\\ {r['paired_max']:+.3f}$",
+        label = r['checkpoint'].replace('UniSAR S', 'UniSAR seed ')
+        values = [label, f"${r['c2_min']:+.3f}$ to ${r['c2_max']:+.3f}$",
+                  f"${r['paired_min']:+.3f}$ to ${r['paired_max']:+.3f}$",
                   f"${r['paired_positive_intervals']}/{r['assignments']}$"]
         body.append(' & '.join(wrap(x) for x in values) + r' \\')
     return header, body
@@ -70,7 +71,7 @@ def table_lines(summary: list[dict], mark: bool = False) -> tuple[list[str], lis
 
 def render_panel(summary: list[dict], mark: bool = False) -> str:
     header, body = table_lines(summary, mark)
-    return '\n'.join([r'\vspace{4pt}', r'\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l c c c@{}}',
+    return '\n'.join([r'\par\medskip', r'\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l c c c@{}}',
                       *header, *body, r'\bottomrule', r'\end{tabular*}']) + '\n'
 
 

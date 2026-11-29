@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use FocalSwap, please cite the WSDM 2027 paper below."
 title: "FocalSwap"
-version: 0.1.0
-date-released: 2026-11-04
+version: 0.1.1
+date-released: 2026-11-29
 type: software
 license: MIT
 repository-code: "https://github.com/jdding/focalswap"
@@ -10,11 +10,15 @@ authors:
   - family-names: Ding
     given-names: Jiandong
     affiliation: "Huawei Technologies Co., Ltd."
+    orcid: "https://orcid.org/0000-0001-8123-9889"
 preferred-citation:
   type: conference-paper
   title: "Do Search-Augmented Recommenders Use the Latest Search Episode?"
   authors:
     - family-names: Ding
       given-names: Jiandong
-  collection-title: "Proceedings of the 20th ACM International Conference on Web Search and Data Mining"
+      orcid: "https://orcid.org/0000-0001-8123-9889"
+  collection-title: "Proceedings of the Twentieth ACM International Conference on Web Search and Data Mining"
   year: 2027
+  doi: "10.1145/3862322.3863570"
+  url: "https://arxiv.org/abs/2611.06044v2"

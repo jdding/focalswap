@@ -6,16 +6,16 @@ import matplotlib as mpl
 
 
 FONT_FAMILY = ["Arial", "Helvetica", "Liberation Sans", "DejaVu Sans"]
-TITLE_COLOR = "#0B1F78"
+TITLE_COLOR = "#202D3F"
 
 FONT = {
-    "base": 6.8,
-    "axis": 6.8,
-    "tick": 6.4,
-    "legend": 6.0,
-    "panel": 8.2,
-    "annotation": 6.0,
-    "note": 5.6,
+    "base": 7.5,
+    "axis": 7.3,
+    "tick": 7.1,
+    "legend": 7.1,
+    "panel": 8.6,
+    "annotation": 7.1,
+    "note": 6.6,
 }
 
 

@@ -16,7 +16,7 @@ def main() -> None:
     sys.path.insert(0, str(TOOLS))
     paths = sorted(TOOLS.glob("*.py"))
     for path in paths:
-        runpy.run_path(str(path), run_name="__reviewer_import_check__")
+        runpy.run_path(str(path), run_name="__focalswap_import_check__")
     print(f"FocalSwap tool import check passed: {len(paths)} modules")
 
 

@@ -1,14 +1,19 @@
-% Figure 4: checkpoint contribution under latest-slot and all-source controls.
 \begin{figure*}[!t]
   \centering
-  \includegraphics[width=0.96\textwidth]{fig4_control_sensitivity.pdf}
-  \caption{Control-sensitive contribution under the original donor
-  assignment. Latest-slot intervals cross zero
-  (a). On the same UniSAR rows, positive all-source C0 neutral-mask margins
-  disappear under observed-support donors: C1 is profile-prioritized and C2 is
-  category/profile-matched; orange diamonds show paired C0--C2 differences
-  (b). Bars are user-cluster bootstrap CIs
-  (95\%; C2 and paired differences, 97.5\%).}
-  \Description{Two-panel forest plot. The latest-slot signed contributions for SESRec and three UniSAR seeds all have intervals crossing zero. The grouped all-source panel uses three seed rows and four control markers per row: the C0 neutral-mask contribution is positive, C1 profile-prioritized and C2 category/profile-matched observed-support donor contributions are non-positive or not established, and paired C0-C2 differences are positive for all three seeds.}
+  \includegraphics[width=\textwidth]{fig4_control_sensitivity.pdf}
+  \caption{Search contribution under the original replacement assignment.
+  In (a), the intervals cross zero for masking (16,788 SESRec and 157,192
+  UniSAR instances) and UniSAR matched replacement (87,044 instances).
+  In (b) and (c), all controls use the same 66,139 UniSAR instances.
+  Masking gives positive estimates, and the paired mask-minus-matched
+  intervals are above zero for all three seeds. User-cluster intervals
+  are 95\% for masking and profile-prioritized replacement, and
+  Bonferroni-adjusted 97.5\% for matched replacement and the paired gaps.}
+  \Description{Three forest plots show signed RR estimates for the latest
+  search episode, the full search history, and the paired full-history gap,
+  with a line at zero in each panel. All primary latest-episode intervals
+  cross zero. For the full search history, masking gives higher contribution
+  estimates than either observed replacement. The three paired intervals
+  lie above zero.}
   \label{fig:checkpoint-control-sensitivity}
 \end{figure*}

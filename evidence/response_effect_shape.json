@@ -1,7 +1,7 @@
 {
   "interpretation": "Response rate and effect shape are descriptive diagnostics on the registered common support. They explain the signed RR means but do not add a new promotion endpoint.",
   "outputs": {
-    "csv": "<source-project>/reports/r264_response_effect_shape_20260912/r264_response_effect_shape.csv"
+    "csv": "evidence/response_effect_shape.csv"
   },
   "population": {
     "candidate_count": 100,

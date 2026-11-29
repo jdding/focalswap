@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SEEDS = (20230601, 20230602, 20230603)
 DEFAULT_R242 = ROOT / "reports" / "r242_semantic_control_ladder_20260712" / "remote_artifacts"
 DEFAULT_R233 = ROOT / "reports" / "r233_source_scope_localization_20260711"
-DEFAULT_R261 = ROOT / "reports" / "r261_rank_change_c2_donor_diagnostics_20260812" / "r261_rank_change_c2_donor_diagnostics.json"
+DEFAULT_R261 = ROOT / "evidence" / "rank_change_c2_donor_diagnostics.json"
 DEFAULT_OUTPUT = ROOT / "reports" / "r264_response_effect_shape_20260912"
 
 

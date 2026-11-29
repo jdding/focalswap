@@ -11,14 +11,15 @@ trained `best.pt` is supplied.
 from __future__ import annotations
 
 import argparse
+import filecmp
 import importlib
 import json
 import math
 import os
 import pickle
 import random
-import shutil
 import sys
+import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 from types import SimpleNamespace
@@ -125,9 +126,15 @@ def load_pickle(path: Path) -> Any:
 
 
 def dump_pickle(path: Path, obj: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("wb") as f:
-        pickle.dump(obj, f)
+    # A work directory can be reused by runs with the same source vocabulary.
+    with tempfile.NamedTemporaryFile(dir=path.parent) as draft:
+        pickle.dump(obj, draft)
+        draft.flush()
+        try:
+            os.link(draft.name, path)
+        except FileExistsError:
+            if path.is_symlink() or not path.is_file() or not filecmp.cmp(draft.name, path, shallow=False):
+                raise FileExistsError(f"Conflicting vocabulary {path}. Choose a fresh work directory.")
 
 
 def mean(vals: list[float]) -> float:
@@ -167,7 +174,7 @@ def split_file(split: str) -> str:
 
 def prepare_work_data(processed_root: Path, work_dir: Path) -> dict[str, Any]:
     """Create a lightweight official data directory with one appended mask row."""
-    src_root = processed_root
+    src_root = processed_root.resolve()
     if (src_root / "KuaiSAR").exists():
         src_root = src_root / "KuaiSAR"
     if not (src_root / "dataset").exists() or not (src_root / "vocab").exists():
@@ -176,16 +183,24 @@ def prepare_work_data(processed_root: Path, work_dir: Path) -> dict[str, Any]:
     data_root = work_dir / "data" / "KuaiSAR"
     dataset_out = data_root / "dataset"
     vocab_out = data_root / "vocab"
-    if data_root.exists():
-        shutil.rmtree(data_root)
+    work_data = data_root.resolve()
+    if src_root.is_relative_to(work_data) or work_data.is_relative_to(src_root):
+        raise ValueError("Choose a work directory separate from the processed inputs.")
+    if any(path.is_symlink() for path in (data_root, dataset_out, vocab_out)):
+        raise ValueError("The working dataset and vocabulary directories must be local directories.")
     dataset_out.mkdir(parents=True, exist_ok=True)
     vocab_out.mkdir(parents=True, exist_ok=True)
 
-    for src in (src_root / "dataset").iterdir():
-        if src.is_file():
-            os.symlink(src, dataset_out / src.name)
-    for name in ["user_vocab.pkl", "query_vocab.pkl", "user_vocab_np.pkl", "item_vocab_np.pkl"]:
-        os.symlink(src_root / "vocab" / name, vocab_out / name)
+    sources = [src for src in (src_root / "dataset").iterdir() if src.is_file()]
+    vocab_names = ("user_vocab.pkl", "query_vocab.pkl", "user_vocab_np.pkl", "item_vocab_np.pkl")
+    sources.extend(src_root / "vocab" / name for name in vocab_names)
+    for src in sources:
+        link = data_root / src.relative_to(src_root)
+        try:
+            link.symlink_to(src)
+        except FileExistsError:
+            if not link.is_symlink() or link.resolve() != src.resolve():
+                raise FileExistsError(f"Conflicting input {link}. Choose a fresh work directory.")
 
     src_map = load_pickle(src_root / "vocab" / "src_session_vocab_np.pkl")
     neutral_src_session_id = int(src_map["keyword"].shape[0])
@@ -498,13 +513,13 @@ def main() -> None:
     if not reports_dir.is_absolute():
         reports_dir = ROOT / reports_dir
     reports_dir.mkdir(parents=True, exist_ok=True)
-    official_repo = Path(args.official_root) / "UniSAR"
+    official_repo = Path(args.official_root).resolve() / "UniSAR"
     if not official_repo.exists():
         raise FileNotFoundError(f"UniSAR official repo not found: {official_repo}")
 
     processed_root = Path(args.processed_data_root)
     work_dir = (
-        Path(args.work_dir)
+        Path(args.work_dir).resolve()
         if str(args.work_dir).strip()
         else ROOT / ".work" / f"unisar_official_processed_{os.getpid()}"
     )
@@ -552,6 +567,7 @@ def main() -> None:
             ),
             flush=True,
         )
+    checkpoint_path = Path(args.checkpoint).resolve() if args.checkpoint.strip() else None
     checkpoint_load_info: dict[str, Any] = {
         "used_checkpoint": bool(str(args.checkpoint).strip()),
         "strict": None,
@@ -587,10 +603,8 @@ def main() -> None:
             pred_hid_units=[200, 80, 1],
         )
         model = model_mod.UniSAR(model_args)
-        checkpoint = str(args.checkpoint).strip()
         mode = "interface_smoke_random_init"
-        if checkpoint:
-            checkpoint_path = Path(checkpoint)
+        if checkpoint_path is not None:
             if not checkpoint_path.exists():
                 raise FileNotFoundError(f"checkpoint not found: {checkpoint_path}")
             state_dict = torch.load(checkpoint_path, map_location=device)

@@ -22,16 +22,13 @@ DATA_DIR = FIG_DIR / "source_data"
 
 
 COLORS = {
-    "ink": "#111827",
+    "ink": "#667080",
     "muted": "#64748B",
     "grid": "#E5E7EB",
-    "kuai": "#0F766E",
-    "qilin": "#2563EB",
-    "warn": "#D97706",
-    "bad": "#DC2626",
-    "neutral": "#94A3B8",
-    "gate": "#EA580C",
-    "oracle": "#059669",
+    "kuai": "#55456D",
+    "qilin": "#364A58",
+    "neutral": "#667080",
+    "gate": "#55456D",
 }
 
 
@@ -76,7 +73,7 @@ def panel_label(ax, label: str, title: str) -> None:
 
 
 def draw_panel_a(ax, rows: list[dict[str, str]]) -> None:
-    panel_label(ax, "(a)", "Calibrated opportunity")
+    panel_label(ax, "(a)", "Routing opportunity")
     y = np.arange(len(rows))[::-1]
     labels = [r["regime"] for r in rows]
     colors = [COLORS["kuai"], COLORS["qilin"]]
@@ -87,13 +84,13 @@ def draw_panel_a(ax, rows: list[dict[str, str]]) -> None:
         assert margin is not None
         if row["regime"] == "KuaiSAR":
             ax.scatter([margin], [yi], s=54, color=color, zorder=3, edgecolor="white", linewidth=0.7)
-            ax.text(margin + 0.002, yi + 0.10, fmt3_signed(margin), ha="left", va="center", fontsize=FONT["annotation"], color=color, fontweight="bold")
+            ax.text(margin + 0.002, yi + 0.10, fmt3_signed(margin), ha="left", va="center", fontsize=FONT["annotation"], color=color)
         else:
             ax.scatter([margin], [yi], s=58, facecolor="white", edgecolor=color, linewidth=1.4, zorder=3)
             ax.text(
                 margin - 0.0012,
                 yi + 0.12,
-                f"p95 {fmt3_signed(margin)}",
+                f"p95 {margin:+.4f}",
                 ha="right",
                 va="center",
                 fontsize=FONT["annotation"],
@@ -124,65 +121,44 @@ def draw_panel_a(ax, rows: list[dict[str, str]]) -> None:
             )
 
     ax.set_yticks(y, labels)
-    ax.set_xlabel("Observed gain - null threshold")
-    ax.set_xlim(-0.038, 0.008)
+    ax.set_xlabel("Gain − null threshold (RR)")
+    ax.set_xlim(-0.040, 0.010)
+    ax.set_xticks([-0.04, -0.02, 0])
     ax.set_ylim(-0.42, 1.34)
     ax.xaxis.set_major_formatter(FuncFormatter(fmt3))
 
 
 def draw_panel_b(ax, rows: list[dict[str, str]]) -> None:
-    panel_label(ax, "(b)", "Focal-search specificity")
-    labels = []
-    for row in rows:
-        regime = "KuaiSAR" if row["regime"] == "KuaiSAR" else "Qilin"
-        contrast = (
-            row["contrast"]
-            .replace("taxonomy share>=1", r"tax overlap $\geq$ 1")
-            .replace("taxonomy share>=4 (cov 0.061)", r"tax overlap $\geq$ 4" + "\n(6% cov.)")
-            .replace("category-broken source", "category-broken")
-            .replace("same-category source", "same-category")
-        )
-        if regime == "KuaiSAR":
-            labels.append(f"{regime}\n{contrast}\n(vs 0.500)")
-        else:
-            labels.append(f"{regime} {contrast}\n(vs random)")
+    panel_label(ax, "(b)", "KuaiSAR swap preference")
+    labels = [
+        row["contrast"].replace(" source", "").replace("category-broken", "No shared category")
+        .replace("same-category", "Shared category")
+        for row in rows
+    ]
     y = np.arange(len(rows))[::-1]
-
+    color = COLORS["kuai"]
     ax.axvline(0, color=COLORS["ink"], lw=0.9)
     for yi, row in zip(y, rows):
-        color = COLORS["kuai"] if row["regime"] == "KuaiSAR" else COLORS["qilin"]
         margin = f(row, "margin")
-        lo = f(row, "margin_low")
-        hi = f(row, "margin_high")
-        assert margin is not None and lo is not None and hi is not None
-        ax.plot([lo, hi], [yi, yi], color=color, lw=2.0, alpha=0.85)
-        ax.scatter([margin], [yi], s=44, color=color, edgecolor="white", linewidth=0.7, zorder=3)
-        label_x = hi + 0.006
-        label_y = yi
-        if abs(margin) < 0.0015:
-            label_x = max(label_x, 0.010)
-        if row["regime"] == "Qilin" and "share>=4" in row["contrast"]:
-            label_x = margin + 0.014
-            label_y = yi + 0.18
-        ax.text(
-            label_x,
-            label_y,
-            fmt3_signed(margin),
-            ha="left",
-            va="center",
-            fontsize=FONT["annotation"],
-            color=color,
-        )
+        low = f(row, "margin_low")
+        high = f(row, "margin_high")
+        assert low <= margin <= high
+        ax.plot([low, high], [yi, yi], color=color, lw=1.65)
+        ax.scatter(margin, yi, s=28, color=color, edgecolor="white",
+                   linewidth=0.6, zorder=3)
+        ax.annotate(fmt3_signed(margin), (margin, yi), xytext=(2, 6),
+                    textcoords="offset points", fontsize=FONT["annotation"], color=color)
 
     ax.set_yticks(y, labels)
-    ax.set_xlabel(r"Reference-adjusted specificity $\Delta$")
-    ax.set_xlim(-0.030, 0.146)
-    ax.set_ylim(-0.55, len(rows) - 0.38)
+    ax.set_xlabel("Preference above 0.500")
+    ax.set_xlim(-0.006, 0.0175)
+    ax.set_xticks([-0.005, 0, 0.010])
+    ax.set_ylim(-0.45, len(rows) - 0.53)
     ax.xaxis.set_major_formatter(FuncFormatter(fmt3))
 
 
 def draw_panel_c(ax, rows: list[dict[str, str]]) -> None:
-    panel_label(ax, "(c)", "Input-side recovery")
+    panel_label(ax, "(c)", "KuaiSAR routing")
     labels = [r["setting"] for r in rows]
     scores = [f(r, "score") for r in rows]
     kinds = [r["kind"] for r in rows]
@@ -190,23 +166,26 @@ def draw_panel_c(ax, rows: list[dict[str, str]]) -> None:
     y = np.arange(len(rows))[::-1]
 
     color_map = {
-        "upper": COLORS["oracle"],
+        "upper": COLORS["neutral"],
         "baseline": COLORS["neutral"],
         "gate": COLORS["gate"],
-        "control": COLORS["bad"],
+        "control": COLORS["neutral"],
     }
-    ax.axvline(0.242, color=COLORS["neutral"], lw=1.1, linestyle="--")
+    baseline = next(score for score, kind in zip(scores, kinds) if kind == "baseline")
+    ax.axvline(baseline, color=COLORS["neutral"], lw=1.0, linestyle="--")
 
     for yi, label, score, kind in zip(y, labels, scores, kinds):
         color = color_map[kind]
         ax.scatter([score], [yi], s=44, color=color, edgecolor="white", linewidth=0.7, zorder=3)
-        ax.text(score + 0.006, yi, f"{score:.3f}", ha="left", va="center", fontsize=FONT["annotation"], color=color)
+        ax.text(0.296, yi, f"{score:.3f}", ha="left", va="center",
+                fontsize=FONT["annotation"], color=color)
 
     ax.set_yticks(y, labels)
-    ax.set_xlabel("RR on stress surface")
-    ax.set_xlim(0.13, 0.310)
+    ax.set_xlabel("Reciprocal rank (RR)")
+    ax.set_xlim(0.125, 0.322)
+    ax.set_xticks([0.14, 0.20, 0.26, 0.30])
     ax.set_ylim(-0.9, len(rows) - 0.38)
-    ax.xaxis.set_major_formatter(FuncFormatter(fmt3))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:.2f}"))
 
 
 def main() -> None:
@@ -215,8 +194,8 @@ def main() -> None:
     specificity = read_csv(DATA_DIR / "fig2_specificity.csv")
     gate = read_csv(DATA_DIR / "fig2_gate.csv")
 
-    fig = plt.figure(figsize=(7.35, 2.35), dpi=300)
-    gs = fig.add_gridspec(1, 3, width_ratios=[0.94, 1.33, 1.48], wspace=0.74)
+    fig = plt.figure(figsize=(7, 2.12), dpi=300)
+    gs = fig.add_gridspec(1, 3, width_ratios=[0.88, 1.03, 1.46], wspace=0.91)
     axes = [
         fig.add_subplot(gs[0, 0]),
         fig.add_subplot(gs[0, 1]),
@@ -224,7 +203,7 @@ def main() -> None:
     ]
 
     draw_panel_a(axes[0], calibration)
-    draw_panel_b(axes[1], specificity)
+    draw_panel_b(axes[1], [row for row in specificity if row["regime"] == "KuaiSAR"])
     draw_panel_c(axes[2], gate)
 
     for ax in axes:
@@ -232,9 +211,9 @@ def main() -> None:
         ax.spines["left"].set_color(COLORS["muted"])
         ax.spines["bottom"].set_color(COLORS["muted"])
 
-    fig.subplots_adjust(left=0.075, right=0.99, top=0.82, bottom=0.26)
+    fig.subplots_adjust(left=0.092, right=0.975, top=0.81, bottom=0.21)
     for ext in ("pdf", "svg", "png"):
-        fig.savefig(FIG_DIR / f"fig2_main_evidence.{ext}", bbox_inches="tight", pad_inches=0.04)
+        fig.savefig(FIG_DIR / f"fig2_main_evidence.{ext}")
     plt.close(fig)
 
 

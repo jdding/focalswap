@@ -32,7 +32,7 @@
   },
   "interpretation": "The RR contrasts are aggregates of discrete target-rank changes, not floating-point jitter. C2 uses a one-to-one observed-support derangement with no donor reuse or fixed points. The slot-stratified pattern remains descriptive and does not make C2 a lexical-semantic gold standard.",
   "outputs": {
-    "csv": "<source-project>/reports/r261_rank_change_c2_donor_diagnostics_20260812/r261_rank_change_by_slot_stratum.csv"
+    "csv": "evidence/rank_change_by_slot_stratum.csv"
   },
   "population": {
     "candidate_count": 100,

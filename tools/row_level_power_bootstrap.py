@@ -287,7 +287,7 @@ def main() -> None:
         f"- At broad Qilin N, power is {broad['power_at_0.010']:.2f} for a +0.010 effect and {broad['power_at_0.084']:.2f} for a +0.084 effect.",
         f"- The local Qilin tax>=4 pocket remains positive ({tax4['estimate']:+.3f}) but low coverage ({tax4['coverage']:.3f}).",
         f"- The KuaiSAR same-category/source half-tie lift remains weak positive ({weak['estimate']:+.3f}).",
-        "- The reviewer-facing conclusion should remain sensitivity-aware: the audit can reject a large wide-coverage tax>=4-scale lexical effect, but it cannot reject weak broad focal-transfer effects of about +0.010.",
+        "- The audit resolves a wide-coverage lexical effect the size of the tax>=4 result. A broad effect of about +0.010 remains unresolved.",
         "",
         "## Outputs",
         "",

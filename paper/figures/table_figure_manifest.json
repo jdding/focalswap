@@ -1,89 +1,47 @@
 [
   {
-    "additional_artifacts": null,
-    "additional_source_data": null,
-    "artifact": "figures/fig1_focalswap_problem_led_20261009.png",
-    "audit_status": "visual_qa_pass",
-    "caption_claim": "FocalSwap turns attribution ambiguity into a fixed-row intervention test whose conclusion names the intervention, control, and evidence layer.",
-    "claim_id": "attribution_problem_and_control_sensitivity",
-    "core_conclusion": "The same ranking gain admits different source explanations; fixed-row interventions separate positive calibration, unestablished positive latest-slot contribution, and control-sensitive all-source signed contribution.",
     "id": "fig1",
-    "script": "",
-    "source_data": "figures/source_data/fig1_architecture_brief.txt",
-    "statistics": "none",
-    "visual_grammar": "attribution ambiguity to fixed-row intervention to connected evidence map"
+    "artifact": "figures/fig1_protocol.png"
   },
   {
-    "additional_artifacts": null,
-    "additional_source_data": null,
-    "artifact": "figures/fig2_main_evidence.pdf",
-    "audit_status": "visual_qa_pass",
-    "caption_claim": "Opportunity, specificity, and deployable gate evidence remain separated across regimes, with local specificity distinguished from broad evidence.",
-    "claim_id": "main_evidence_separation",
-    "core_conclusion": "KuaiSAR and Qilin differ in opportunity surface; Qilin has a low-coverage local taxonomy subset, but neither establishes stable wide-coverage focal-transfer evidence.",
     "id": "fig2",
+    "artifact": "figures/fig2_main_evidence.pdf",
     "script": "figures/make_fig2_main_evidence.py",
-    "source_data": "figures/source_data/fig2_main_evidence.csv",
-    "statistics": "bootstrap CI where available; shuffled-null p95/p99 thresholds",
-    "visual_grammar": "calibration-margin and point-range evidence grid"
+    "source_data": "figures/source_data/fig2_calibration.csv",
+    "additional_source_data": [
+      "figures/source_data/fig2_specificity.csv",
+      "figures/source_data/fig2_gate.csv"
+    ]
   },
   {
-    "additional_artifacts": null,
-    "additional_source_data": null,
-    "artifact": "figures/fig4_swap_specificity.pdf",
-    "audit_status": "visual_qa_pass",
-    "caption_claim": "Broad matched buckets stay near placebo; tax>=4 is the only Holm-stable row in the ten-bucket family and is a low-coverage local pocket.",
-    "claim_id": "qilin_swap_specificity_placebo",
-    "core_conclusion": "Qilin broad matched buckets remain near placebo, while only a low-coverage taxonomy bucket survives multiplicity.",
     "id": "fig3",
-    "script": "figures/make_fig4_swap_specificity.py",
-    "source_data": "figures/source_data/fig4_swap_specificity.csv",
-    "statistics": "user-cluster bootstrap 95% CI plus Holm/BH adjustment across the ten displayed matched buckets from R179; distinct from the five-rung R213 G4 ladder",
-    "visual_grammar": "point-range placebo-specificity sweep"
+    "artifact": "figures/fig3_swap_specificity.pdf",
+    "script": "figures/make_fig3_swap_specificity.py",
+    "source_data": "figures/source_data/fig3_swap_specificity.csv"
   },
   {
-    "additional_artifacts": null,
-    "additional_source_data": null,
-    "artifact": "figures/fig4_control_sensitivity.pdf",
-    "audit_status": "visual_qa_pass",
-    "caption_claim": "Latest-slot contribution intervals cross zero, while the positive all-source C0 contribution is control-sensitive on fixed UniSAR rows.",
-    "claim_id": "checkpoint_control_sensitivity",
-    "core_conclusion": "Positive latest-slot contribution is not established, while UniSAR's positive all-source C0 neutral-mask contribution disappears under the C1 and C2 observed-support donors on the same rows.",
     "id": "fig4",
+    "artifact": "figures/fig4_control_sensitivity.pdf",
     "script": "figures/make_fig4_control_sensitivity.py",
     "source_data": "figures/source_data/fig4_control_sensitivity.csv",
-    "statistics": "95% user-cluster bootstrap CIs for the latest-slot intervention, C0, and C1; C2 and paired C0-C2 endpoints use 97.5% CIs",
-    "visual_grammar": "two-panel forest plot with latest-slot estimates and all-source controls grouped by seed"
+    "additional_source_data": [
+      "figures/source_data/table3_checkpoint_summary.csv"
+    ]
   },
   {
-    "additional_artifacts": null,
-    "additional_source_data": null,
-    "artifact": "sections/table_evidence_map.tex",
-    "audit_status": "visual_qa_pass",
-    "caption_claim": "The audit's calibration and empirical conclusions are recoverable before the reader reaches the detailed result sections.",
-    "claim_id": "cross_surface_evidence_map",
-    "core_conclusion": "Positive calibrations, bounded behavioral and lexical evidence, unestablished positive latest-slot contribution, and control-sensitive all-source signed contribution occupy distinct evidence roles.",
     "id": "table1",
-    "script": "sections/table_evidence_map.tex",
-    "source_data": "sections/table_evidence_map.tex",
-    "statistics": "status summary with explicit support counts where claim-bearing",
-    "visual_grammar": "surface-by-role evidence-status map"
+    "artifact": "sections/table_evidence_map.tex",
+    "source_data": "sections/table_evidence_map.tex"
   },
   {
-    "additional_artifacts": null,
-    "additional_source_data": null,
-    "artifact": "sections/table_audit_surface_scale.tex",
-    "audit_status": "visual_qa_pass",
-    "caption_claim": "The table reports users, valid post-search recommendation episodes, and analyzed episodes for both datasets.",
-    "claim_id": "audit_surface_scale",
-    "core_conclusion": "KuaiSAR provides the larger behavior surface, while Qilin provides a smaller real-query lexical surface; the paper-facing readout size is explicit for both.",
     "id": "table2",
-    "script": "sections/table_audit_surface_scale.tex",
-    "source_data": "figures/source_data/table2_audit_surface_scale.csv",
-    "statistics": "none",
-    "visual_grammar": "compact audit-surface scale table"
+    "artifact": "sections/table_audit_surface_scale.tex",
+    "source_data": "figures/source_data/table2_audit_surface_scale.csv"
   },
   {
+    "id": "table3",
+    "artifact": "sections/table_checkpoint_summary.tex",
+    "source_data": "figures/source_data/table3_checkpoint_summary.csv",
     "additional_artifacts": [
       "sections/table_checkpoint_supplement.tex",
       "sections/table_checkpoint_sensitivity.tex"
@@ -93,15 +51,6 @@
       "figures/source_data/donor_mapping_readouts.csv",
       "figures/source_data/table3_donor_sensitivity.csv"
     ],
-    "artifact": "sections/table_checkpoint_summary.tex",
-    "audit_status": "visual_qa_pass",
-    "caption_claim": "Signed contributions and supplementary replacement preferences with explicit units, supports, control definitions and confidence levels.",
-    "claim_id": "checkpoint_intervention_summary",
-    "core_conclusion": "The original control contrast remains positive across all five alternative C2 donor assignments per checkpoint; latest-slot positive contribution remains unestablished.",
-    "id": "table3",
-    "script": "sections/table_checkpoint_summary.tex",
-    "source_data": "figures/source_data/table3_checkpoint_summary.csv",
-    "statistics": "Panel (a): original user-cluster 95% or 97.5% intervals as labeled. Panel (b): supplementary half-tie pointwise 95% user-cluster intervals and original C1 95% intervals.",
-    "visual_grammar": "checkpoint-by-intervention estimate grid"
+    "panel_c_script": "../tools/donor_mapping_summary.py"
   }
 ]

@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Reviewer-facing C2 coverage and latest-slot validity closure.
-
-This script uses only the audited R242/R233 row-score exports. It deliberately
-does not infer source-ID frequency baselines that require the original
-processed source-session bundle.
-"""
+"""Measure C2 eligibility, C0 margins and the number of changed search slots."""
 
 from __future__ import annotations
 
@@ -25,8 +20,8 @@ EXPECTED_USERS = 4_852
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--r242-dir", required=True)
-    parser.add_argument("--r233-dir", required=True)
+    parser.add_argument("--control-scores-dir", "--r242-dir", dest="r242_dir", required=True, help="Per-checkpoint control-ladder exports")
+    parser.add_argument("--scope-scores-dir", "--r233-dir", dest="r233_dir", required=True, help="Per-checkpoint source-scope exports")
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--bootstrap-iters", type=int, default=10_000)
     parser.add_argument("--bootstrap-seed", type=int, default=20260715)
@@ -217,8 +212,8 @@ def main() -> None:
 
     balance = pd.DataFrame(balance_rows)
     margins = pd.DataFrame(margin_rows)
-    balance_path = output_dir / "r250_c2_eligibility_balance.csv"
-    margins_path = output_dir / "r250_c0_margin_by_eligibility.csv"
+    balance_path = output_dir / "c2_eligibility_balance.csv"
+    margins_path = output_dir / "c0_margin_by_eligibility.csv"
     balance.to_csv(balance_path, index=False)
     margins.to_csv(margins_path, index=False)
 
@@ -255,7 +250,7 @@ def main() -> None:
         "candidate_counts": sorted(int(value) for value in reference["candidate_count"].unique()),
         "structure_identical_across_seeds": True,
     }
-    latest_path = output_dir / "r250_latest_slot_validity.json"
+    latest_path = output_dir / "latest_slot_validity.json"
     write_json(latest_path, latest_validity)
 
     tv_value = float(
@@ -264,8 +259,7 @@ def main() -> None:
         ]
     )
     payload = {
-        "schema": "focalswap.r250.review_evidence_closure.v1",
-        "status": "LOCAL_EVIDENCE_COMPLETE_TV_RUNNER_READY_AWAITING_HASHED_BUNDLE",
+        "schema": "focalswap.eligibility_and_slot_validity.v1",
         "bootstrap": {
             "iterations": args.bootstrap_iters,
             "seed": args.bootstrap_seed,
@@ -286,10 +280,9 @@ def main() -> None:
                 "occurrence distributions on C2-eligible source-ID support"
             ),
             "random_derangement_baseline_status": "requires_raw_source_occurrence_counts",
-            "runner": "tools/r250_tv_random_baseline.py",
+            "runner": "tools/tv_random_baseline.py",
             "reason": (
-                "the pulled audited artifacts retain the TV value and donor-map hash, "
-                "but not the source-ID occurrence vector needed to simulate random bijections"
+                "The random baseline also requires source-ID occurrence counts from the processed data."
             ),
             "required_processed_input_sha256": integrities[EXPECTED_SEEDS[0]][
                 "execution_lineage"
@@ -305,14 +298,12 @@ def main() -> None:
             for seed in EXPECTED_SEEDS
         },
     }
-    json_path = output_dir / "r250_review_evidence_closure.json"
+    json_path = output_dir / "eligibility_and_slot_validity.json"
     write_json(json_path, payload)
 
     c0_all = margins[margins["metric"] == "c0_all_source_delta_rr"]
     report = [
-        "# R250 Review Evidence Closure",
-        "",
-        f"Status: `{payload['status']}`",
+        "# C2 eligibility and search-slot changes",
         "",
         "## C2 Eligibility",
         "",
@@ -337,10 +328,7 @@ def main() -> None:
         "## TV Baseline",
         "",
         f"- Observed exact-ID occurrence TV is {tv_value:.3f} under the definition recorded above.",
-        "- A random-derangement reference is not recoverable from summary statistics alone. "
-        "It requires the raw source-ID occurrence vector from the hash-bound processed bundle; "
-        "the hash-checking random-reference runner is ready, and no paper claim is authorized "
-        "from an invented baseline.",
+        "- Computing the random-assignment baseline requires the original source-ID occurrence counts.",
         "",
         "## C0 All-Source Margins by C2 Support",
         "",
@@ -354,7 +342,7 @@ def main() -> None:
             f"{row.ineligible_mean:.4f} [{row.ineligible_ci_low:.4f}, {row.ineligible_ci_high:.4f}] | "
             f"{row.difference:.4f} [{row.difference_ci_low:.4f}, {row.difference_ci_high:.4f}] |"
         )
-    report_path = output_dir / "r250_review_evidence_closure.md"
+    report_path = output_dir / "eligibility_and_slot_validity.md"
     report_path.write_text("\n".join(report) + "\n", encoding="utf-8")
 
 

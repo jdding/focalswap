@@ -10,3 +10,4 @@ outputs/
 paper/figures/*.pdf
 paper/figures/*.png
 paper/figures/*.svg
+!paper/figures/fig1_protocol.png

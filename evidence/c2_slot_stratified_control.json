@@ -38,7 +38,7 @@
     "structure_identical_across_seeds": true
   },
   "outputs": {
-    "csv": "<source-project>/reports/r259_c2_slot_stratified_control_20260720/r259_c2_slot_stratified_control.csv"
+    "csv": "evidence/c2_slot_stratified_control.csv"
   },
   "population": {
     "candidate_count": 100,

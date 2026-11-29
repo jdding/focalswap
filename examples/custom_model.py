@@ -81,6 +81,9 @@ def main():
     (args.output_dir / "audit.json").write_text(json.dumps(report, indent=2) + "\n")
     for scope, result in report["scopes"].items():
         for control, estimate in result["controls"].items():
+            if not estimate["rows"]:
+                print(f"{scope} {control}: 0/{result['total_rows']} rows, no eligible comparisons")
+                continue
             metrics = estimate["metrics"]
             print(
                 f"{scope} {control}: {estimate['rows']}/{result['total_rows']} rows, "

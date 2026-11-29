@@ -1,143 +1,75 @@
 # FocalSwap
 
-**A counterfactual audit framework for search-augmented recommenders.**
+Does a user's latest search help a recommender rank the next item? FocalSwap takes a trained scorer and evaluates the same target against the same candidates after masking or replacing search episodes. It reports how often the target moves and how much the original search changes its reciprocal rank (RR).
 
-FocalSwap asks how the latest search episode and accumulated search state
-contribute to a recommendation. It freezes the target, candidates, pre-search
-history, and scorer, then compares the original search input with neutral masks
-and matched observed searches.
+Jiandong Ding · WSDM 2027 Full Paper · [Do Search-Augmented Recommenders Use the Latest Search Episode? (arXiv)](https://arxiv.org/abs/2611.06044v2)
 
-The framework accompanies **Do Search-Augmented Recommenders Use the Latest
-Search Episode?**, accepted at **WSDM 2027**, by Jiandong Ding, Huawei Technologies
-Co., Ltd.
+## Try it with three rankings
 
-## Install and run
-
-Use Python 3.10 or newer. The core framework runs on CPU with NumPy.
+From a terminal with Git and Python 3.10 or newer, run the following commands. The core audit runs on CPU with NumPy.
 
 ```sh
 git clone https://github.com/jdding/focalswap.git
 cd focalswap
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e .
-python examples/custom_model.py
+python -m pip install .
+focalswap examples/rankings.jsonl --output outputs/rank-audit.json
 ```
 
-This example loads a synthetic dataset, calls a deterministic recommender,
-constructs matched donors, and audits both the latest search slot and all search
-inputs. It writes scores, a donor map, and an aggregate report under
-`outputs/custom_model/`.
-
-Replay the exported scores through the installed CLI.
-
-```sh
-focalswap outputs/custom_model/readouts.jsonl \
-  --output outputs/custom_model/replay.json \
-  --bootstrap-iterations 1000 --family-size 2
-```
-
-The CLI and Python API produce the same estimates and intervals for the same
-settings. The example uses 1,000 bootstrap draws to keep the walkthrough quick.
-The default is 10,000 draws.
-
-## Use your dataset and model
-
-The [data and model integration guide](docs/integration.md) defines the row
-format, scoring callback, and search interventions. Start with
-[the model example](examples/custom_model.py) and replace its `predict(row)`
-function with your model's scorer. Return one score per candidate in the given
-order, with larger scores ranking higher.
+Each line of the [sample export](examples/rankings.jsonl) gives the target's rank with the original history (`full`), a neutral mask (`C0`) and a matched replacement (`C2`). The three C2 comparisons are a win, a loss and a tie. Two of three targets change rank, and the mean RR difference is exactly zero. The saved report gives both estimates.
 
 ```python
-from focalswap import analyze, collect_scores
+import json
+from pathlib import Path
 
-readouts = collect_scores(
-    rows=my_rows,
-    scorer=my_model_score,
-    interventions={
-        "latest_slot": {"C0": mask_latest, "C2": replace_latest},
-        "all_source": {"C0": mask_all, "C2": replace_all},
-    },
-)
-report = analyze(readouts, seed=2026, bootstrap_iterations=10000, family_size=2)
+report = json.loads(Path("outputs/rank-audit.json").read_text())
+metrics = report["scopes"]["all_source"]["controls"]["C2"]["metrics"]
+print(metrics["rank_response"]["estimate"])        # 0.6666666666666666
+print(metrics["signed_contribution"]["estimate"])  # 0.0
 ```
 
-Intervention functions return a replacement search list. Returning `None` marks
-that row ineligible for the control. The collector changes only the search
-field and checks that scoring leaves the supplied row intact. Freeze your model
-and preprocessing before collecting scores. For neural scorers, use evaluation
-mode and disable gradient tracking.
+## Use your own recommender
 
-You can also export scores or target ranks from an existing evaluation pipeline
-and run `focalswap readouts.jsonl --output audit.json`. This path works with models
-and data formats that stay outside the Python package.
+- **Already have scores or ranks?** Export one JSON object per recommendation and intervention scope. Keep the candidate order fixed and use `null` when a replacement is unavailable. The CLI accepts score lists and midpoint target ranks. [Input format and report fields](docs/integration.md#analyze-exported-scores-or-ranks)
+- **Have a model you can call?** Run `python examples/custom_model.py` to score eight synthetic recommendations. Then adapt `predict(row)` and the search replacements to your model. The example writes the scores, donor assignment and aggregate report to `outputs/custom_model/`. [Model example](examples/custom_model.py) · [Integration guide](docs/integration.md)
 
-## Read the audit
+## What the paper found
 
-Every scope reports the evaluated rows, eligible users, coverage, Full-input RR,
-and each control's RR. It also reports
+For SESRec and UniSAR, the primary comparisons did not establish a positive contribution from the latest episode. The full-history result in UniSAR depended on the control. On the same **66,139 recommendations from 2,170 users**, masking lowered mean RR at all three checkpoints. Replacing the history with observed searches matched on category and activity profile changed 44.1–44.8% of target ranks.
 
-- **Signed contribution**, the mean original RR minus control RR.
-- **Rank response**, the fraction of rows whose target rank changes.
-- **Replacement preference**, the fraction of within-row wins plus half of ties.
-- **Paired control contrasts**, contribution differences on the same eligible rows.
+| UniSAR checkpoint | Full − mask (C0) | Full − matched (C2) | Paired C0 − C2 [97.5% CI] |
+| --- | ---: | ---: | ---: |
+| S1 | +5.427 | −1.177 | +6.604 [+5.238, +7.951] |
+| S2 | +2.016 | −0.755 | +2.770 [+1.582, +3.962] |
+| S3 | +3.197 | −0.354 | +3.551 [+2.272, +4.819] |
 
-Candidate-score ties use midpoint ranks. Intervals resample whole users while
-retaining the row-weighted mean. `--family-size N` applies a Bonferroni adjustment
-for a declared family of N tests. Reports record the confidence level, seed,
-resampling settings, and coverage. Comparisons with fewer than two users retain
-point estimates and mark their intervals unavailable.
+Values are in **10⁻³ RR units** for the original donor assignment. A positive paired contrast means that the matched search ranked the target higher on average than the mask. The adjusted all-source intervals also lay above zero for all five alternative assignments at each checkpoint. The same-user temporal control (C3) gave a positive pointwise latest-episode interval at S3 on its own eligible rows. [Table 3(a) values](paper/figures/source_data/table3_checkpoint_summary.csv) · [Intervention results](evidence/README.md)
 
-Neutral masking and observed-search replacements answer different questions.
-Choose matching fields from pre-outcome inputs, inspect donor coverage, and
-interpret each estimate under its named control. A confidence interval crossing
-zero leaves the direction unresolved. See the integration guide for the exact
-report fields and donor construction rules.
+![Figure 1 from the paper. Each intervention holds the scorer, candidates, target and earlier recommendation history fixed while changing the latest search episode or all search episodes.](paper/figures/fig1_protocol.png)
 
-## Reproduce the paper
+## Reproduce the paper results
 
-On 66,139 identical rows across three UniSAR checkpoints, all-source masking
-yields positive RR contributions while matched replacements yield smaller
-estimates. The adjusted paired contrasts are positive, including under five
-alternative donor assignments per checkpoint. The paper also reports SESRec,
-GenSAR calibration, planted controls, and KuaiSAR/Qilin proxy analyses.
-
-The [paper reproduction guide](ARTIFACT_QUICKSTART.md) covers aggregate checks,
-Table 3(c), Figures 2–4, and the original SESRec/UniSAR adapters. These adapters
-preserve the paper's model-specific preprocessing and experimental contracts.
+The Python standard library is sufficient to rebuild Table 3(c) from the 30 released aggregate readouts.
 
 ```sh
-bash scripts/run_smoke.sh
-python -m unittest discover -s tests -v
+python tools/donor_mapping_summary.py --input evidence/donor_mapping_readouts.csv \
+  --output-summary outputs/table3c.csv --output-tex outputs/table3c.tex
 ```
 
-[The evidence guide](evidence/README.md) describes the included aggregate results.
-Original checkpoint experiments additionally need the datasets, model code, and
-compatible weights described in the reproduction guide. All data in the generic
-integration example are synthetic.
+The [reproduction guide](docs/reproduction.md) also gives the commands for Figures 2–4 and identifies the upstream data, code and checkpoints for native model runs.
 
 ## Cite
 
-The paper is accepted at WSDM 2027. The citation will be updated with the
-publisher DOI and final pagination when available.
-
 ```bibtex
 @inproceedings{ding2027focalswap,
-  author = {Ding, Jiandong},
-  title = {Do Search-Augmented Recommenders Use the Latest Search Episode?},
-  booktitle = {Proceedings of the 20th ACM International Conference on Web Search and Data Mining},
-  year = {2027}
+  author    = {Jiandong Ding},
+  title     = {Do Search-Augmented Recommenders Use the Latest Search Episode?},
+  booktitle = {Proceedings of the Twentieth ACM International Conference on Web Search and Data Mining},
+  year      = {2027},
+  doi       = {10.1145/3862322.3863570},
+  url       = {https://arxiv.org/abs/2611.06044v2}
 }
 ```
 
-Machine-readable citation information is in [CITATION.cff](CITATION.cff).
-
-## Contents and license
-
-`focalswap/` contains the reusable API and CLI. `examples/` and `docs/` describe
-integration. `tools/`, `evidence/`, and `paper/` support the paper experiments.
-The package manifest records file hashes for the release.
-
-Code is available under [the MIT license](LICENSE). Third-party datasets and
-model implementations retain their providers' terms.
+FocalSwap code is available under the MIT license. The paper’s figures and tables are reproduced from Jiandong Ding’s WSDM paper under CC BY 4.0. Upstream models, weights and datasets retain their respective terms. [Code license](LICENSE) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Machine-readable citation](CITATION.cff)

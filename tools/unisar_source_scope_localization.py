@@ -571,14 +571,14 @@ def main() -> None:
     random.seed(args.intervention_seed)
     np.random.seed(args.intervention_seed)
     torch.manual_seed(args.intervention_seed)
-    reports_dir = Path(args.reports_dir)
+    reports_dir = Path(args.reports_dir).resolve()
     reports_dir.mkdir(parents=True, exist_ok=True)
     output_csv = reports_dir / f"{args.report_prefix}_scope_scores.csv"
     output_json = reports_dir / f"{args.report_prefix}_integrity.json"
-    work_dir = Path(args.work_dir)
+    work_dir = Path(args.work_dir).resolve()
     work_dir.mkdir(parents=True, exist_ok=True)
-    official_repo = Path(args.official_root) / "UniSAR"
-    checkpoint_path = Path(args.checkpoint)
+    official_repo = Path(args.official_root).resolve() / "UniSAR"
+    checkpoint_path = Path(args.checkpoint).resolve()
     if not official_repo.exists() or not checkpoint_path.exists():
         raise FileNotFoundError(
             f"missing official repo or checkpoint: {official_repo}, {checkpoint_path}"

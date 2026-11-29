@@ -44,12 +44,10 @@ def close(value: str, expected: float, tol: float = 5e-4) -> None:
         raise AssertionError(f"{value} differs from {expected}")
 
 
-def validate_manifest_if_present() -> None:
-    manifest_path = ROOT / "PACKAGE_MANIFEST.json"
-    if not manifest_path.is_file():
-        return
+def validate_paper_checksums() -> None:
+    manifest_path = require("paper/checksums.json")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    for row in manifest.get("files", []):
+    for row in manifest["files"]:
         path = require(row["path"])
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         if digest != row["sha256"]:
@@ -107,17 +105,10 @@ def main() -> None:
         "pyproject.toml", "CITATION.cff", "focalswap/__init__.py",
         "focalswap/audit.py", "focalswap/model.py", "focalswap/__main__.py",
         "examples/custom_model.py", "examples/custom_dataset.jsonl",
-        "docs/integration.md", "tests/test_audit.py",
+        "docs/integration.md", "docs/reproduction.md", "examples/rankings.jsonl", "tests/test_audit.py",
     ):
         require(path)
-    root_git = ROOT / ".git"
-    nested_git = [path for path in ROOT.rglob(".git") if path != root_git]
-    if nested_git:
-        raise AssertionError("nested Git metadata must not be packaged")
-    if list(ROOT.rglob("._*")):
-        raise AssertionError("AppleDouble files must not be packaged")
-
-    validate_manifest_if_present()
+    validate_paper_checksums()
     validate_python_tools()
 
     sys.path.insert(0, str(ROOT / "tools"))
@@ -144,12 +135,15 @@ def main() -> None:
     if {row["id"] for row in manifest} != expected_manifest_ids:
         raise AssertionError("unexpected figure/table manifest")
     for row in manifest:
-        for field in ("script", "source_data"):
+        for field in ("script", "source_data", "panel_c_script"):
             if row.get(field):
                 require(f"paper/{row[field]}")
+        for field in ("additional_artifacts", "additional_source_data"):
+            for entry in row.get(field, []):
+                require(f"paper/{entry}")
 
     control_contract = json.loads(
-        require("paper/figures/source_data/r242_control_contract.json").read_text()
+        require("paper/figures/source_data/control_contract.json").read_text()
     )
     terminology = control_contract["terminology"]
     if {
@@ -174,7 +168,7 @@ def main() -> None:
     }:
         raise AssertionError("Figure 4 control labels diverge from the terminology contract")
 
-    anchors = rows("paper/figures/source_data/table4_checkpoint_anchor_readouts.csv")
+    anchors = rows("paper/figures/source_data/checkpoint_anchor_readouts.csv")
     if [row["checkpoint"] for row in anchors] != ["SESRec", "UniSAR", "UniSAR", "UniSAR"]:
         raise AssertionError("unexpected corrected checkpoint rows")
     close(anchors[0]["full_rr"], 0.042319281)
@@ -185,7 +179,7 @@ def main() -> None:
         if row["latest_slot_dependence_gate"] != "not_established":
             raise AssertionError("registered latest-slot gate must remain closed")
 
-    scope = rows("paper/figures/source_data/table4_dependence_scope_readouts.csv")
+    scope = rows("paper/figures/source_data/dependence_scope_readouts.csv")
     if [row["checkpoint"] for row in scope] != ["SESRec", "UniSAR", "UniSAR", "UniSAR"]:
         raise AssertionError("unexpected dependence-scope rows")
     for row in scope:
@@ -244,14 +238,14 @@ def main() -> None:
 
     source_scope = rows("evidence/unisar_source_scope_summary.csv")
     if {row["model_seed"] for row in source_scope} != {"20230601", "20230602", "20230603"}:
-        raise AssertionError("unexpected R233 seed set")
+        raise AssertionError("unexpected source-scope seed set")
     contrasts = rows("evidence/unisar_mechanism_contrasts.csv")
     all_scope = [
         row for row in contrasts
         if row["contrast"] == "neutral_minus_valid" and row["scope"] == "all"
     ]
     if len(all_scope) != 3 or any(float(row["ci_low"]) <= 0 for row in all_scope):
-        raise AssertionError("R233 all-source paired C0-C1 difference changed")
+        raise AssertionError("all-source paired C0-C1 difference changed")
 
     gensar = json.loads(require("evidence/gensar_persrc_calibration.json").read_text())
     if gensar["status"] != "PASS" or gensar["task"] != "persrc":
@@ -296,18 +290,18 @@ def main() -> None:
         raise AssertionError("GenSAR SeqRec checkpoint unexpectedly clears a quality gate")
 
     planted = json.loads(
-        require("evidence/r243_full_chain_planted_control.json").read_text()
+        require("evidence/full_chain_planted_control.json").read_text()
     )
     if len(planted["records"]) != 9:
-        raise AssertionError("R243 planted-control matrix must contain nine runs")
+        raise AssertionError("planted-control matrix must contain nine runs")
     dose0 = [row for row in planted["records"] if row["dose"] == 0.0]
     dose1 = [row for row in planted["records"] if row["dose"] == 1.0]
     if len(dose0) != 3 or any(
         row["status"] != "RUN_COMPLETE_NEGATIVE_CONTROL_PASS" for row in dose0
     ):
-        raise AssertionError("R243 dose-zero negative-control contract changed")
+        raise AssertionError("dose-zero negative-control contract changed")
     if len(dose1) != 3:
-        raise AssertionError("R243 dose-one seed set changed")
+        raise AssertionError("dose-one seed set changed")
     for row in dose1:
         gates = row["promotion_gates"]
         for name in [
@@ -317,9 +311,9 @@ def main() -> None:
             "g3_true_vs_d1_half_tie_ci_above_half",
         ]:
             if not gates[name]:
-                raise AssertionError(f"R243 dose-one gate changed: {name}")
+                raise AssertionError(f"dose-one gate changed: {name}")
         if gates["g4_router_minus_best_fixed_ci_above_zero"]:
-            raise AssertionError("R243 G4 recovery unexpectedly promotes")
+            raise AssertionError("G4 recovery unexpectedly promotes")
 
     numeric_example = json.loads(
         require("paper/figures/source_data/planted_numeric_example.json").read_text()
@@ -341,44 +335,44 @@ def main() -> None:
     if not recovery["ci95"][0] <= 0 <= recovery["ci95"][1]:
         raise AssertionError("planted example recovery interval no longer crosses zero")
 
-    r242 = rows("evidence/unisar_r242_control_ladder_summary.csv")
+    control_ladder = rows("evidence/unisar_control_ladder_summary.csv")
     c2_latest = [
-        row for row in r242
+        row for row in control_ladder
         if row["scope"] == "latest_1" and row["control"] == "C2_category_valid"
     ]
     c2_all = [
-        row for row in r242
+        row for row in control_ladder
         if row["scope"] == "all" and row["control"] == "C2_category_valid"
     ]
     if len(c2_latest) != 3 or any(
         not float(row["ci_low"]) <= 0 <= float(row["ci_high"])
         for row in c2_latest
     ):
-        raise AssertionError("R242 focal C2 endpoint changed")
+        raise AssertionError("focal C2 endpoint changed")
     if len(c2_all) != 3 or any(float(row["delta_rr"]) > 0 for row in c2_all):
-        raise AssertionError("R242 all-source C2 endpoint changed")
-    reversal = rows("evidence/unisar_r242_control_reversal_contrasts.csv")
+        raise AssertionError("all-source C2 endpoint changed")
+    reversal = rows("evidence/unisar_control_reversal_contrasts.csv")
     reversal_all = [
         row for row in reversal
         if row["scope"] == "all" and row["contrast"] == "C0_minus_C2"
     ]
     if len(reversal_all) != 3 or any(float(row["ci_low"]) <= 0 for row in reversal_all):
-        raise AssertionError("R242 all-source control reversal changed")
+        raise AssertionError("all-source control reversal changed")
 
-    eligibility = rows("evidence/r250_c2_eligibility_balance.csv")
+    eligibility = rows("evidence/c2_eligibility_balance.csv")
     if {row["metric"] for row in eligibility} != {
         "source_slot_count", "user_test_rows"
     }:
-        raise AssertionError("R250 C2 balance metrics changed")
+        raise AssertionError("C2 balance metrics changed")
     source_slots = next(
         row for row in eligibility if row["metric"] == "source_slot_count"
     )
     close(source_slots["eligible_mean"], 14.723975, tol=1e-6)
     close(source_slots["ineligible_mean"], 18.692981, tol=1e-6)
 
-    c0_balance = rows("evidence/r250_c0_margin_by_eligibility.csv")
+    c0_balance = rows("evidence/c0_margin_by_eligibility.csv")
     if len(c0_balance) != 9:
-        raise AssertionError("R250 C0 population-margin rows changed")
+        raise AssertionError("C0 population-margin rows changed")
     all_source = [
         row for row in c0_balance if row["metric"] == "c0_all_source_delta_rr"
     ]
@@ -390,7 +384,7 @@ def main() -> None:
         raise AssertionError("C0 response must remain positive in both populations")
 
     slot_validity = json.loads(
-        require("evidence/r250_latest_slot_validity.json").read_text()
+        require("evidence/latest_slot_validity.json").read_text()
     )
     if slot_validity["rows_without_source_slot"] != 0:
         raise AssertionError("source-slot validity changed")
@@ -399,76 +393,76 @@ def main() -> None:
     if slot_validity["c2_latest_bad_changed_slot_rows"] != 0:
         raise AssertionError("latest-slot intervention no longer changes exactly one slot")
 
-    r259 = rows("evidence/r259_c2_slot_stratified_control.csv")
-    if len(r259) != 18:
-        raise AssertionError("R259 source-slot stratification must contain 18 rows")
+    slot_strata = rows("evidence/c2_slot_stratified_control.csv")
+    if len(slot_strata) != 18:
+        raise AssertionError("source-slot stratification must contain 18 rows")
     long_history = [
-        row for row in r259
+        row for row in slot_strata
         if row["source_slot_stratum"] in {"4-7", "8-15", "16-29", "30"}
     ]
     short_history = [
-        row for row in r259
+        row for row in slot_strata
         if row["source_slot_stratum"] in {"1", "2-3"}
     ]
     if len(long_history) != 12 or sum(
         row["point_positive"] == "True" for row in long_history
     ) != 12:
-        raise AssertionError("R259 long-history point-estimate direction changed")
+        raise AssertionError("long-history point-estimate direction changed")
     if sum(
         row["ci_excludes_zero_positive"] == "True" for row in long_history
     ) != 11:
-        raise AssertionError("R259 long-history interval count changed")
+        raise AssertionError("long-history interval count changed")
     if len(short_history) != 6 or any(
         row["ci_excludes_zero_positive"] == "True" for row in short_history
     ):
-        raise AssertionError("R259 short-history intervals must remain unresolved")
+        raise AssertionError("short-history intervals must remain unresolved")
 
-    r261 = json.loads(
-        require("evidence/r261_rank_change_c2_donor_diagnostics.json").read_text()
+    rank_changes = json.loads(
+        require("evidence/rank_change_c2_donor_diagnostics.json").read_text()
     )
-    if r261["status"] != "COMPLETE":
-        raise AssertionError("R261 rank-change diagnostics are incomplete")
-    if not r261["rank_integrity"]["all_rr_values_map_to_registered_half_tie_ranks"]:
-        raise AssertionError("R261 half-tie rank integrity failed")
-    rank_integrity = r261["rank_integrity"]
+    if rank_changes["status"] != "COMPLETE":
+        raise AssertionError("rank-change diagnostics are incomplete")
+    if not rank_changes["rank_integrity"]["all_rr_values_map_to_registered_half_tie_ranks"]:
+        raise AssertionError("half-tie rank integrity failed")
+    rank_integrity = rank_changes["rank_integrity"]
     if rank_integrity["c0_median_absolute_shift_changed"] != [2.0]:
-        raise AssertionError("R261 C0 median rank shift changed")
+        raise AssertionError("C0 median rank shift changed")
     if rank_integrity["c2_median_absolute_shift_changed"] != [1.0]:
-        raise AssertionError("R261 C2 median rank shift changed")
+        raise AssertionError("C2 median rank shift changed")
     c0_worse = rank_integrity["c0_worse_given_changed_fraction_range"]
     c2_worse = rank_integrity["c2_worse_given_changed_fraction_range"]
     if not (0.532 < c0_worse[0] <= c0_worse[1] < 0.554):
-        raise AssertionError("R261 C0 direction range changed")
+        raise AssertionError("C0 direction range changed")
     if not (0.476 < c2_worse[0] <= c2_worse[1] < 0.492):
-        raise AssertionError("R261 C2 direction range changed")
-    donor = r261["donor_integrity"]
+        raise AssertionError("C2 direction range changed")
+    donor = rank_changes["donor_integrity"]
     if not donor["bijection_on_eligible_support"] or donor["fixed_points"] != 0:
-        raise AssertionError("R261 donor derangement integrity failed")
+        raise AssertionError("donor derangement integrity failed")
     if donor["max_donor_reuse"] != 1:
-        raise AssertionError("R261 donor reuse contract changed")
+        raise AssertionError("donor reuse contract changed")
 
-    r264 = json.loads(require("evidence/r264_response_effect_shape.json").read_text())
-    if r264["status"] != "COMPLETE":
-        raise AssertionError("R264 response-effect diagnostics are incomplete")
-    if r264["population"]["rows_per_checkpoint"] != 66139:
-        raise AssertionError("R264 common-support row count changed")
-    r264_rows = rows("evidence/r264_response_effect_shape.csv")
-    if len(r264_rows) != 6:
-        raise AssertionError("R264 response-effect table must contain six rows")
-    r264_ranges = r264["ranges_across_checkpoints"]
-    if r264_ranges["C0_neutral_mask"]["p50_absolute_rank_shift_changed"] != [2.0, 2.0]:
-        raise AssertionError("R264 C0 median rank shift changed")
-    if r264_ranges["C2_observed_support"]["p50_absolute_rank_shift_changed"] != [1.0, 1.0]:
-        raise AssertionError("R264 C2 median rank shift changed")
-    if not (0.060 < r264_ranges["C0_neutral_mask"]["top10_hit_flip_fraction"][0] < 0.065):
-        raise AssertionError("R264 C0 Top-10 flip range changed")
-    if not (0.026 < r264_ranges["C2_observed_support"]["top10_hit_flip_fraction"][0] < 0.029):
-        raise AssertionError("R264 C2 Top-10 flip range changed")
+    response_shape = json.loads(require("evidence/response_effect_shape.json").read_text())
+    if response_shape["status"] != "COMPLETE":
+        raise AssertionError("response-effect diagnostics are incomplete")
+    if response_shape["population"]["rows_per_checkpoint"] != 66139:
+        raise AssertionError("common-support row count changed")
+    response_rows = rows("evidence/response_effect_shape.csv")
+    if len(response_rows) != 6:
+        raise AssertionError("response-effect table must contain six rows")
+    response_ranges = response_shape["ranges_across_checkpoints"]
+    if response_ranges["C0_neutral_mask"]["p50_absolute_rank_shift_changed"] != [2.0, 2.0]:
+        raise AssertionError("C0 median rank shift changed")
+    if response_ranges["C2_observed_support"]["p50_absolute_rank_shift_changed"] != [1.0, 1.0]:
+        raise AssertionError("C2 median rank shift changed")
+    if not (0.060 < response_ranges["C0_neutral_mask"]["top10_hit_flip_fraction"][0] < 0.065):
+        raise AssertionError("C0 Top-10 flip range changed")
+    if not (0.026 < response_ranges["C2_observed_support"]["top10_hit_flip_fraction"][0] < 0.029):
+        raise AssertionError("C2 Top-10 flip range changed")
     if max(
-        r264_ranges[control]["max_absolute_leave_one_user_out_change"][1]
+        response_ranges[control]["max_absolute_leave_one_user_out_change"][1]
         for control in ("C0_neutral_mask", "C2_observed_support")
     ) >= 0.000148:
-        raise AssertionError("R264 leave-one-user-out sensitivity changed")
+        raise AssertionError("leave-one-user-out sensitivity changed")
 
     supplement = json.loads(require("evidence/checkpoint_reporting_completion.json").read_text())
     if supplement["new_model_inference"] or supplement["bootstrap_iters"] != 10000:
@@ -487,7 +481,7 @@ def main() -> None:
         if (n, row["user_clusters"]) != expected[row["scope"]]:
             raise AssertionError("supplementary denominator changed")
         if row["scope"] == "all":
-            prior = next(x for x in r264_rows if int(x["model_seed"]) == row["model_seed"] and x["control"] == "C2_observed_support")
+            prior = next(x for x in response_rows if int(x["model_seed"]) == row["model_seed"] and x["control"] == "C2_observed_support")
             reconstructed = .5 + float(prior["changed_fraction"]) * (float(prior["worse_given_changed_fraction"]) - .5)
             close(str(row["half_tie"]), reconstructed, 1e-12)
             close(str(row["signed_delta_rr"]), float(prior["signed_delta_rr"]), 1e-12)
@@ -496,7 +490,7 @@ def main() -> None:
         raise AssertionError("supplementary table checkpoint count changed")
     panel = require("paper/sections/table_checkpoint_supplement.tex").read_text()
     if "\\rev{" in panel:
-        raise AssertionError("local revision tracking leaked into reviewer table")
+        raise AssertionError("unexpected revision markup in the published table")
     for row in table_supplement:
         model = row["checkpoint"]
         latest = next(x for x in half_tie if x["checkpoint"] == model and x["scope"] != "all")
@@ -670,7 +664,7 @@ def main() -> None:
         "tools/qilin_trained_full_chain.py",
         "tools/full_chain_planted_control.py",
         "tools/summarize_planted_control.py",
-        "tools/review_evidence_closure.py",
+        "tools/eligibility_diagnostics.py",
         "tools/tv_random_baseline.py",
         "tools/rank_change_diagnostics.py",
         "tools/checkpoint_reporting_completion.py",

@@ -192,6 +192,19 @@ class AuditTests(unittest.TestCase):
                 rows, bad_scorer, {"latest_slot": {"C0": lambda r: r["search"]}}
             )
 
+    def test_model_example_with_no_eligible_donor(self):
+        with tempfile.TemporaryDirectory() as directory:
+            data = Path(directory) / "singleton.jsonl"
+            data.write_text((ROOT / "examples/custom_dataset.jsonl").read_text().splitlines()[0])
+            run = subprocess.run(
+                [sys.executable, str(ROOT / "examples/custom_model.py"), "--data", str(data),
+                 "--output-dir", directory],
+                check=True, capture_output=True, text=True,
+            )
+            self.assertIn("all_source C2: 0/1 rows, no eligible comparisons", run.stdout)
+            audit = json.loads((Path(directory) / "audit.json").read_text())
+            self.assertEqual(audit["scopes"]["all_source"]["controls"]["C2"]["metrics"], {})
+
     def test_donors_use_match_fields_and_do_not_reuse(self):
         rows = [
             json.loads(line)

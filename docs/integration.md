@@ -1,5 +1,10 @@
 # Connect your data and recommender
 
+If you have scores for the original and altered inputs, go directly to
+[analyzing exported scores or ranks](#analyze-exported-scores-or-ranks).
+If you can call your scorer, start with the eight-row
+[working model example](../examples/custom_model.py).
+
 ## Prepare fixed recommendation rows
 
 Each model input is a JSON-compatible object. Identifiers are strings. Each row
@@ -45,11 +50,24 @@ For large evaluations, collect readouts in batches and concatenate them before
 analysis so each user is resampled as a complete cluster.
 
 The [complete example](../examples/custom_model.py) includes all four functions
-and a scorer. Run it after installation.
+and a scorer. Replace `predict(row)` with inference for your frozen model and
+construct neutral inputs and donor searches in that model's vocabulary.
+The toy scorer knows four item IDs from the sample dataset. A different item
+catalog needs its own scorer or item features. From the repository root, run
 
 ```sh
 python examples/custom_model.py --data examples/custom_dataset.jsonl \
   --output-dir outputs/custom_model
+```
+
+The example saves `readouts.jsonl` (the scores for each view), `donors.json`
+(the assignment) and `audit.json` (the aggregate report). For the supplied
+data, all eight rows admit C0 and four admit C2 in each scope. Replay the
+saved scores with the same bootstrap settings to recover the API estimates.
+
+```sh
+focalswap outputs/custom_model/readouts.jsonl --output outputs/custom_model/replay.json \
+  --bootstrap-iterations 1000 --seed 2026 --family-size 2
 ```
 
 ## Select matched donors
@@ -65,8 +83,7 @@ would provide donors. Inspect coverage, and use your own donor map when your dat
 require different constraints. Define matching fields before observing the
 recommendation outcome. Buckets should describe the selected input's category
 and profile. The paper's UniSAR adapter matches source slots with its original
-category/profile buckets; the generic helper matches whole row-level search
-inputs.
+category/profile buckets. The generic helper matches whole search histories.
 
 Supply donor searches only from the permitted data split and time window. The
 helper reads matching metadata, user IDs, and search inputs. Dataset-specific
@@ -86,17 +103,22 @@ A view may instead contain a target rank, such as `"C0": {"rank": 2.5}`.
 Ranks must be integer or half-integer values within the candidate list. Score
 arrays use midpoint ranks for exact ties. Keep this same rank convention when
 exporting ranks from your model. Explicit candidate IDs document the frozen
-slate; rank-only exports rely on the producing adapter to preserve it.
+slate. When exporting ranks, use the same candidates and target in every view.
 
 Every scope/row pair must be unique. Row IDs may recur across scopes with the
 same user, target, candidate order, and Full view. Multiple targets in an event
 can be audited as separate fixed-target rows sharing one user ID.
 
+Try the three-row [rank export](../examples/rankings.jsonl) directly from
+the repository root. Replace the input filename with your own export to
+run the same analysis.
+
 ```sh
-focalswap outputs/custom_model/readouts.jsonl \
-  --output outputs/custom_model/replay.json \
-  --bootstrap-iterations 1000 --seed 2026 --family-size 2
+focalswap examples/rankings.jsonl --output outputs/rank-audit.json
 ```
+
+In Python, pass the parsed rows to `analyze`. The
+[rank example](../examples/audit_rankings.py) reads the same file.
 
 Use `--compare C0 C2` to name a paired contribution contrast. Repeat the option
 for other control pairs. The default pair is C0 and C2. A pair is evaluated on
@@ -119,11 +141,13 @@ has `estimate`, `ci_low`, and `ci_high` fields.
 Intervals resample whole users with replacement and retain the row-weighted
 mean. The seed and number of draws are recorded. An interval requires at least
 two eligible users. Each named control uses its own eligible rows. Paired
-comparisons always use the intersection.
+comparisons always use the intersection. For one eligible user, the estimates
+remain available and both interval limits are null. A control with zero
+eligible rows reports `coverage: 0`, `interval_status: "no_eligible_rows"`
+and an empty `metrics` object.
 
 `confidence=0.95, family_size=2` produces 97.5% intervals. Declare the family that
-matches the inference you intend to make; the package does not infer a test
-family from the number of scopes, controls, metrics, or model runs. Directional
+matches the inference you intend to make. Directional
 RR evidence, preference over replacements, and ranking response remain separate
 measurements. Routing opportunity and recovery analyses from the paper have
 their own calibrated nulls in the original experiment tools.

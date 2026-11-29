@@ -388,14 +388,14 @@ def main() -> None:
     random.seed(args.intervention_seed)
     np.random.seed(args.intervention_seed)
     torch.manual_seed(args.intervention_seed)
-    reports_dir = Path(args.reports_dir)
+    reports_dir = Path(args.reports_dir).resolve()
     reports_dir.mkdir(parents=True, exist_ok=True)
     output_csv = reports_dir / f"{args.report_prefix}_control_scores.csv"
     output_json = reports_dir / f"{args.report_prefix}_integrity.json"
-    work_dir = Path(args.work_dir)
+    work_dir = Path(args.work_dir).resolve()
     work_dir.mkdir(parents=True, exist_ok=True)
-    official_repo = Path(args.official_root) / "UniSAR"
-    checkpoint_path = Path(args.checkpoint)
+    official_repo = Path(args.official_root).resolve() / "UniSAR"
+    checkpoint_path = Path(args.checkpoint).resolve()
     prep = prepare_work_data(Path(args.processed_data_root), work_dir)
     source_root = Path(prep["source_root"])
     rec_df = pd.read_pickle(source_root / "dataset" / split_file(args.split)).reset_index(drop=True)

@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""R161 SESRec official checkpoint five-view readout.
-
-This is the SESRec counterpart of R136.  It uses the official SESRec model
-definition and an optional official checkpoint, but scores SARCheck five-view
-inputs constructed from the same split-complete R158 bundle contract.
-"""
+"""Score fixed candidates with SESRec under the original and altered search inputs."""
 
 from __future__ import annotations
 
@@ -66,15 +61,15 @@ from controlled_view_ranking import (  # noqa: E402
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser()
-    p.add_argument("--official-root", required=True)
+    p.add_argument("--official-root", required=True, help="Parent directory of SESREC-SIGIR-2023/")
     p.add_argument("--examples-path", default=str(EXAMPLES))
     p.add_argument("--item-metadata", default=str(ROOT / "data/processed/item_metadata.parquet"))
     p.add_argument("--reports-dir", default=str(REPORTS))
-    p.add_argument("--row-limit", type=int, default=9000)
+    p.add_argument("--row-limit", type=int, default=9000, help="0 loads all input rows")
     p.add_argument("--split", choices=["validation", "test"], default="test")
     p.add_argument("--neg-k", type=int, default=99)
     p.add_argument("--batch-size", type=int, default=32)
-    p.add_argument("--max-eval-rows", type=int, default=2000)
+    p.add_argument("--max-eval-rows", type=int, default=2000, help="0 evaluates the entire selected split")
     p.add_argument("--swap-tries", type=int, default=60)
     p.add_argument("--seed", type=int, default=20260613)
     p.add_argument("--checkpoint", default="")
@@ -122,7 +117,10 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Use non-padding neutral history/source ids for finite masked controls.",
     )
-    return p.parse_args()
+    args = p.parse_args()
+    if args.row_limit < 0 or args.max_eval_rows < 0:
+        p.error("Row limits must be nonnegative.")
+    return args
 
 
 def read_jsonl(path: Path, limit: int | None = None) -> list[dict[str, Any]]:
@@ -167,8 +165,12 @@ def frac(num: int, den: int) -> float:
 
 
 def split_indices(selected: list[dict[str, Any]], split: str) -> list[int]:
-    idx = [i for i, ex in enumerate(selected) if str(ex.get("split", "train")) == split]
-    return idx if idx else list(range(len(selected)))
+    if selected and all("split" not in ex for ex in selected):
+        return list(range(len(selected)))
+    idx = [i for i, ex in enumerate(selected) if ex.get("split") == split]
+    if not idx:
+        raise ValueError(f"No rows in the requested {split!r} split.")
+    return idx
 
 
 def split_counts(selected: list[dict[str, Any]]) -> dict[str, int]:
@@ -684,10 +686,11 @@ def main() -> None:
     if not official_repo.exists():
         raise FileNotFoundError(f"SESRec official repo not found: {official_repo}")
     examples_path = Path(args.examples_path).resolve()
+    checkpoint_path = Path(args.checkpoint).resolve() if args.checkpoint.strip() else None
     item_metadata_path = Path(args.item_metadata).resolve()
     candidate_ledger_path = Path(args.candidate_ledger).resolve() if args.candidate_ledger else None
     swap_ledger_path = Path(args.swap_ledger).resolve() if args.swap_ledger else None
-    selected = read_jsonl(examples_path, limit=args.row_limit)
+    selected = read_jsonl(examples_path, limit=args.row_limit or None)
     if len(selected) < args.row_limit:
         raise ValueError(f"expected {args.row_limit} rows, loaded {len(selected)}")
     # R161_SESREC_OFFICIAL_FIVE_VIEW hard-fail gate: the readout must score
@@ -704,7 +707,7 @@ def main() -> None:
             {str(row["example_id"]) for row in selected},
         )
     maps = build_maps(selected, candidate_raw_by_example)
-    eval_indices = split_indices(selected, args.split)[: args.max_eval_rows]
+    eval_indices = split_indices(selected, args.split)[: args.max_eval_rows or None]
     candidate_indices = eval_indices if args.eval_candidates_only else None
     if candidate_raw_by_example is None:
         candidates = build_candidate_lists(
@@ -781,9 +784,7 @@ def main() -> None:
         device = torch.device(args.device)
         model = sesrec_mod.SESRec(config).to(device)
         mode = "interface_smoke"
-        checkpoint = str(args.checkpoint).strip()
-        if checkpoint:
-            checkpoint_path = Path(checkpoint)
+        if checkpoint_path is not None:
             if not checkpoint_path.exists():
                 raise FileNotFoundError(f"checkpoint not found: {checkpoint_path}")
             state = torch.load(checkpoint_path, map_location=device)
@@ -976,7 +977,7 @@ def main() -> None:
             "mode": mode,
             "official_repo": str(official_repo),
             "official_commit": get_git_commit(official_repo),
-            "checkpoint": checkpoint or None,
+            "checkpoint": str(checkpoint_path) if checkpoint_path is not None else None,
             "split": args.split,
             "row_limit": args.row_limit,
             "max_eval_rows": args.max_eval_rows,

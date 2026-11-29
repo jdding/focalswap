@@ -1,0 +1,20 @@
+{
+  "upstream_and_checkpoints": "evidence/checkpoint_input_reference.json",
+  "native_exports": [
+    {
+      "model_seed": 20230601,
+      "control_scores_sha256": "296087330378c201179724ac57afc7b77dbe9dd913bc4a5293cc8169c5e1cbcb",
+      "integrity_json_sha256": "524ed856746d723062adc83b6aa4c17a2e83a79ff7b37e44646911e91a134edb"
+    },
+    {
+      "model_seed": 20230602,
+      "control_scores_sha256": "4ad4b3613dfcf7f36e147789966373dd47cb9e8b5df4f9fd6d2b7cdea696508d",
+      "integrity_json_sha256": "7c4d6e50377bbe4d41911498a79508ca757296d5554d5ae373941140d8212cf9"
+    },
+    {
+      "model_seed": 20230603,
+      "control_scores_sha256": "4d4c249e6d2e836d072e66bd9fc23816411d07555fd4d2dee998eb4f8f91e8fb",
+      "integrity_json_sha256": "54b64170507026663fb73ceca80a8999faa22f7daba250d4eb8c785f1eae0870"
+    }
+  ]
+}

@@ -419,7 +419,7 @@
       }
     }
   },
-  "mechanism_contrasts_csv": "<source-project>/reports/r233_source_scope_localization_20260711/r233_mechanism_contrasts.csv",
+  "mechanism_contrasts_csv": "evidence/unisar_mechanism_contrasts.csv",
   "model_seeds": [
     20230601,
     20230602,
@@ -495,7 +495,7 @@
   },
   "rows_per_seed": 157192,
   "schema": "focalswap.r233.source_scope_summary.v1",
-  "scope_summary_csv": "<source-project>/reports/r233_source_scope_localization_20260711/r233_source_scope_summary.csv",
+  "scope_summary_csv": "evidence/unisar_source_scope_summary.csv",
   "status": "COMPLETE",
   "user_clusters_per_seed": 4852
 }
