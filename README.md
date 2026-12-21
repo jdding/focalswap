@@ -72,4 +72,4 @@ The [reproduction guide](docs/reproduction.md) also gives the commands for Figur
 }
 ```
 
-FocalSwap code is available under the MIT license. The paper’s figures and tables are reproduced from Jiandong Ding’s WSDM paper under CC BY 4.0. Upstream models, weights and datasets retain their respective terms. [Code license](LICENSE) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Machine-readable citation](CITATION.cff)
+FocalSwap code is available under MITNC-1.0. The paper’s figures and tables are reproduced from Jiandong Ding’s WSDM paper under CC BY 4.0. Upstream models, weights and datasets retain their respective terms. [Code license](LICENSE) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Machine-readable citation](CITATION.cff)
